@@ -1,0 +1,14 @@
+# Python environments and generated files
+.venv/
+__pycache__/
+*.py[cod]
+outputs/
+
+# Downloaded model payloads and voice packs
+*.pth
+*.safetensors
+voices/*.pt
+
+# Upstream samples and evaluation images are not needed by the local UI
+samples/
+eval/
