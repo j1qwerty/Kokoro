@@ -1,10 +1,13 @@
 # Python environments and generated files
-.venv/
+.venv*/
 __pycache__/
 *.py[cod]
 outputs/
 
-# Downloaded model payloads and voice packs
+# Downloaded model payloads and upstream model metadata/assets
+model/
+config.json
+.gitattributes
 *.pth
 *.safetensors
 voices/*.pt
@@ -12,3 +15,7 @@ voices/*.pt
 # Upstream samples and evaluation images are not needed by the local UI
 samples/
 eval/
+DONATE.md
+EVAL.md
+SAMPLES.md
+VOICES.md

@@ -1,5 +1,7 @@
 from pathlib import Path
+import os
 import random
+import threading
 import time
 
 import gradio as gr
@@ -9,9 +11,12 @@ import torch
 from kokoro import KModel, KPipeline
 
 ROOT = Path(__file__).resolve().parent
-MODEL_PATH = ROOT / "kokoro-v1_0.pth"
-CONFIG_PATH = ROOT / "config.json"
-VOICE_DIR = ROOT / "voices"
+MODEL_DIR = Path(os.environ.get("KOKORO_MODEL_DIR", ROOT))
+if not (MODEL_DIR / "config.json").is_file() and (ROOT / "model" / "config.json").is_file():
+    MODEL_DIR = ROOT / "model"
+MODEL_PATH = MODEL_DIR / "kokoro-v1_0.pth"
+CONFIG_PATH = MODEL_DIR / "config.json"
+VOICE_DIR = MODEL_DIR / "voices"
 OUTPUT_DIR = ROOT / "outputs"
 OUTPUT_DIR.mkdir(exist_ok=True)
 
@@ -20,6 +25,11 @@ model = KModel(
     config=str(CONFIG_PATH),
     model=str(MODEL_PATH),
 ).to("cpu").eval()
+MODEL_LOCK = threading.RLock()
+
+HARDWARE = ["CPU"]
+if torch.cuda.is_available():
+    HARDWARE.append("NVIDIA GPU (CUDA)")
 
 LANGUAGES = {
     "US English": "a", "UK English": "b", "Spanish": "e", "French": "f",
@@ -39,6 +49,20 @@ GATSBY = "In my younger and more vulnerable years my father gave me some advice 
 FRANKENSTEIN = "I ought to be thy Adam, but I am rather the fallen angel, whom thou drivest from joy for no misdeed."
 
 
+def device_for(hardware):
+    if hardware == "NVIDIA GPU (CUDA)":
+        if not torch.cuda.is_available():
+            raise gr.Error("CUDA is unavailable in this environment. Start using the CUDA launch option.")
+        return torch.device("cuda")
+    if hardware == "Intel iGPU (DirectML)":
+        raise gr.Error("Intel DirectML does not support Kokoro's fused LSTM operation in the tested runtime. Use CPU or NVIDIA CUDA.")
+    return torch.device("cpu")
+
+
+def move_model(device, hardware):
+    model.to(device).eval()
+
+
 def get_pipeline(code, with_model=True):
     key = (code, with_model)
     if key not in PIPELINES:
@@ -52,31 +76,34 @@ def set_voices(language):
     return gr.update(choices=voices, value=voices[0] if voices else None)
 
 
-def synth_chunks(text, voice, speed):
+def synth_chunks(text, voice, speed, hardware):
     if not text or not text.strip():
         raise gr.Error("Enter text to generate speech.")
     voice_file = VOICE_DIR / f"{voice}.pt"
     if not voice_file.exists():
         raise gr.Error(f"Missing voice file: {voice_file}")
-    pipeline = get_pipeline(voice[0])
-    for _, _, audio in pipeline(text.strip(), voice=str(voice_file), speed=speed):
-        if audio is not None:
-            yield audio.detach().cpu().numpy()
+    device = device_for(hardware)
+    with MODEL_LOCK:
+        move_model(device, hardware)
+        pipeline = get_pipeline(voice[0])
+        for _, _, audio in pipeline(text.strip(), voice=str(voice_file), speed=speed):
+            if audio is not None:
+                yield audio.detach().cpu().numpy()
 
 
-def generate(text, voice, speed):
-    chunks = list(synth_chunks(text, voice, speed))
+def generate(text, voice, speed, hardware):
+    chunks = list(synth_chunks(text, voice, speed, hardware))
     if not chunks:
         raise gr.Error("No audio was generated.")
     audio = np.concatenate(chunks)
     output = OUTPUT_DIR / f"kokoro-{time.strftime('%Y%m%d-%H%M%S')}.wav"
     sf.write(output, audio, SAMPLE_RATE)
-    return str(output), f"Generated {len(text.strip())} characters with {voice}. Saved to {output.name}."
+    return str(output), f"Generated {len(text.strip())} characters with {voice} on {hardware}. Saved to {output.name}."
 
 
-def stream_generate(text, voice, speed):
+def stream_generate(text, voice, speed, hardware):
     chunks = []
-    for chunk in synth_chunks(text, voice, speed):
+    for chunk in synth_chunks(text, voice, speed, hardware):
         chunks.append(chunk)
         yield SAMPLE_RATE, np.concatenate(chunks)
     if chunks:
@@ -115,8 +142,9 @@ with gr.Blocks(title="Kokoro TTS · Local") as demo:
                     language = gr.Dropdown(list(LANGUAGES), value="US English", label="Language")
                     voice = gr.Dropdown([v for v in VOICE_NAMES if v.startswith("a")], value="af_heart", label="Voice")
                 with gr.Column():
-                    gr.Markdown("### Hardware\nLocal CPU inference")
-                    gr.Dropdown(["CPU · local"], value="CPU · local", label="Hardware", interactive=False)
+                    gr.Markdown("### Hardware\nChoose an installed local processor")
+                    hardware = gr.Dropdown(HARDWARE, value=HARDWARE[0], label="Hardware")
+                    gr.Markdown("Intel Iris Xe DirectML was tested, but Kokoro's fused LSTM operator is unsupported by that backend on this machine.")
             speed = gr.Slider(0.5, 2.0, value=1, step=0.05, label="Speed")
             gr.Button("🎲  Random Quote 💬").click(lambda: random.choice(QUOTES), outputs=text)
             with gr.Row(elem_id="sample-row"):
@@ -140,9 +168,9 @@ with gr.Blocks(title="Kokoro TTS · Local") as demo:
                         stop_button = gr.Button("Stop", elem_id="stop")
                     gr.Markdown("⚠️ Streaming plays generated chunks as they arrive.\n\n✂️ Long streams are best kept below 5000 characters.")
     language.change(set_voices, inputs=language, outputs=voice)
-    generate_button.click(generate, inputs=[text, voice, speed], outputs=[output_audio, status])
+    generate_button.click(generate, inputs=[text, voice, speed, hardware], outputs=[output_audio, status])
     tokenize_button.click(tokenize, inputs=[text, voice], outputs=token_output)
-    stream_event = stream_button.click(stream_generate, inputs=[text, voice, speed], outputs=stream_audio)
+    stream_event = stream_button.click(stream_generate, inputs=[text, voice, speed, hardware], outputs=stream_audio)
     stop_button.click(fn=None, cancels=[stream_event])
 
 if __name__ == "__main__":
