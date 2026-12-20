@@ -13,7 +13,9 @@ import soundfile as sf
 import torch
 from kokoro import KModel, KPipeline
 
-ROOT = Path(__file__).resolve().parent
+APP_DIR = Path(__file__).resolve().parent
+# Version folders share the repository-root model assets, outputs, and venv.
+ROOT = APP_DIR.parent if APP_DIR.name.casefold() == "v0" else APP_DIR
 MODEL_DIR = Path(os.environ.get("KOKORO_MODEL_DIR", ROOT))
 if not (MODEL_DIR / "config.json").is_file() and (ROOT / "model" / "config.json").is_file():
     MODEL_DIR = ROOT / "model"

@@ -1,0 +1,36 @@
+# Python
+.venv*/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Generated audio and history database
+outputs/
+
+# Downloaded model payloads and upstream model metadata/assets
+model/
+config.json
+.gitattributes
+*.pth
+*.safetensors
+voices/*.pt
+
+# Upstream samples and evaluation images are not needed by the local UI
+samples/
+eval/
+DONATE.md
+EVAL.md
+SAMPLES.md
+VOICES.md
+
+# Node / frontend
+node_modules/
+frontend/dist/
+*.local
+npm-debug.log*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
