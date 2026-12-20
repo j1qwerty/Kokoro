@@ -87,10 +87,10 @@ export default function GenerateTab({ text, voice, language, speed, device, onGe
           <div className="space-y-3">
             <AudioPlayer src={result.audio_url} downloadUrl={result.download_url} autoPlay />
             <div className="flex flex-wrap items-center gap-1.5">
-              <Badge tone="flame">{result.voice}</Badge>
+              <Badge tone="gold">{result.voice}</Badge>
               <Badge>{result.speed.toFixed(2)}x</Badge>
               <Badge>{result.device === "cuda" ? "GPU" : "CPU"}</Badge>
-              <Badge tone="green">{formatDuration(result.duration_s)}</Badge>
+              <Badge tone="live">{formatDuration(result.duration_s)}</Badge>
               <Badge>
                 {new Date(result.created_at).toLocaleString(undefined, {
                   month: "short",

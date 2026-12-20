@@ -1,4 +1,4 @@
-/** Waveform audio player: fetches a WAV URL, draws peaks, plays with seek support. */
+/** Waveform audio player with champagne-gold bars, seek and download. */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatDuration, Icon, Spinner } from "./ui";
@@ -18,12 +18,17 @@ export default function AudioPlayer({ src, downloadUrl, autoPlay = false, compac
   const rafRef = useRef<number | null>(null);
   const startedAtRef = useRef(0);
   const offsetRef = useRef(0);
+  const themeRef = useRef<"light" | "dark">("light");
 
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
   const [errorMessage, setErrorMessage] = useState("");
+
+  useEffect(() => {
+    themeRef.current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  });
 
   /* ------------------------------------------------------------- load */
 
@@ -49,9 +54,7 @@ export default function AudioPlayer({ src, downloadUrl, autoPlay = false, compac
         bufferRef.current = buffer;
         setDuration(buffer.duration);
         setState("ready");
-        if (autoPlay) {
-          void playFrom(0);
-        }
+        if (autoPlay) void playFrom(0);
       } catch (err) {
         if (cancelled) return;
         setState("error");
@@ -77,7 +80,7 @@ export default function AudioPlayer({ src, downloadUrl, autoPlay = false, compac
       const parentWidth = canvas.parentElement?.clientWidth ?? canvas.clientWidth;
       const dpr = window.devicePixelRatio || 1;
       const w = Math.max(parentWidth, 50);
-      const h = compact ? 36 : 56;
+      const h = compact ? 34 : 52;
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
@@ -89,6 +92,7 @@ export default function AudioPlayer({ src, downloadUrl, autoPlay = false, compac
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
 
+      const dark = themeRef.current === "dark";
       const data = buffer.getChannelData(0);
       const barW = 2;
       const gap = 2;
@@ -96,6 +100,7 @@ export default function AudioPlayer({ src, downloadUrl, autoPlay = false, compac
       const step = Math.floor(data.length / bars) || 1;
       const sampleStride = Math.max(1, Math.floor(step / 64));
       const progressBars = Math.floor(progress * bars);
+      const idleColor = dark ? "rgba(201,168,106,0.22)" : "rgba(92,70,42,0.18)";
       for (let i = 0; i < bars; i++) {
         let min = 1;
         let max = -1;
@@ -109,8 +114,9 @@ export default function AudioPlayer({ src, downloadUrl, autoPlay = false, compac
         if (min > max) min = max = 0;
         const yTop = ((1 - max) * h) / 2;
         const yBottom = ((1 - min) * h) / 2;
-        g.fillStyle = i <= progressBars ? "#f97316" : "#39414f";
-        g.fillRect(i * (barW + gap), yTop, barW, Math.max(yBottom - yTop, 1));
+        // Played bars in metallic gold; idle bars as faint warm hairlines.
+        g.fillStyle = i <= progressBars ? (dark ? "#c9a86a" : "#a4804c") : idleColor;
+        g.fillRect(i * (barW + gap), yTop, barW, Math.max(yBottom - yTop, 1.2));
       }
     },
     [compact],
@@ -174,7 +180,6 @@ export default function AudioPlayer({ src, downloadUrl, autoPlay = false, compac
 
   const togglePlay = useCallback(async () => {
     if (playing) {
-      // Pause: remember current offset.
       const ctx = ctxRef.current;
       const offset = ctx ? ctx.currentTime - startedAtRef.current : 0;
       stopPlayback();
@@ -206,7 +211,7 @@ export default function AudioPlayer({ src, downloadUrl, autoPlay = false, compac
 
   if (state === "loading") {
     return (
-      <div className="flex h-14 items-center justify-center gap-2 rounded-lg border border-ink-700 bg-ink-850 text-xs text-zinc-500">
+      <div className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-line bg-surface2 text-xs text-dim">
         <Spinner /> Loading audio…
       </div>
     );
@@ -214,32 +219,32 @@ export default function AudioPlayer({ src, downloadUrl, autoPlay = false, compac
 
   if (state === "error") {
     return (
-      <div className="rounded-lg border border-red-800/60 bg-red-950/40 px-3 py-2.5 text-xs text-red-300">
+      <div className="rounded-2xl border border-danger/30 bg-danger/5 px-3 py-2.5 text-xs text-danger">
         Audio unavailable: {errorMessage}
       </div>
     );
   }
 
   return (
-    <div className={`rounded-lg border border-ink-700 bg-ink-850 p-3 ${compact ? "space-y-2" : "space-y-2.5"}`}>
+    <div className="rounded-2xl border border-line bg-surface2 p-3">
       <div className="flex items-center gap-3">
         <button
           onClick={() => void togglePlay()}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-flame-600 text-white transition-colors hover:bg-flame-500 disabled:opacity-50"
+          className="btn-gold flex h-10 w-10 shrink-0 items-center justify-center rounded-full !p-0"
           aria-label={playing ? "Pause" : "Play"}
         >
           <Icon name={playing ? "pause" : "play"} className="h-4 w-4" />
         </button>
         <div className="min-w-0 flex-1 cursor-pointer py-1" onClick={seek} title="Click to seek">
-          <canvas ref={canvasRef} className="block w-full rounded" />
+          <canvas ref={canvasRef} className="block w-full rounded-md" />
         </div>
-        <span className="shrink-0 font-mono text-[11px] tabular-nums text-zinc-500">
+        <span className="shrink-0 font-mono text-[11px] tabular-nums text-dim">
           {formatDuration(position)} / {formatDuration(duration)}
         </span>
         {downloadUrl ? (
           <a
             href={downloadUrl}
-            className="shrink-0 rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-ink-700 hover:text-flame-400"
+            className="shrink-0 rounded-lg p-1.5 text-dim transition-colors duration-200 hover:bg-surface hover:text-gold"
             title="Download WAV"
           >
             <Icon name="download" />

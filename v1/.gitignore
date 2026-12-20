@@ -28,6 +28,7 @@ node_modules/
 frontend/dist/
 *.local
 npm-debug.log*
+*.tsbuildinfo
 
 # OS / editor noise
 .DS_Store

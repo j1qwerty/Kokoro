@@ -142,7 +142,7 @@ export default function HistoryTab({ voices, onReloadIntoEditor, onStatsChanged,
             </Badge>
             <Badge>{stats.unique_prompts} unique prompts</Badge>
             <Badge>{formatDuration(stats.total_duration_s)} total audio</Badge>
-            <Badge tone="flame">avg {formatDuration(stats.avg_duration_s)}</Badge>
+            <Badge tone="gold">avg {formatDuration(stats.avg_duration_s)}</Badge>
           </div>
         ) : null}
       </Panel>
@@ -231,7 +231,7 @@ export default function HistoryTab({ voices, onReloadIntoEditor, onStatsChanged,
                         <Badge>{run.speed.toFixed(2)}x</Badge>
                         <Badge>{run.device === "cuda" ? "GPU" : "CPU"}</Badge>
                         <span>{formatDate(run.created_at)}</span>
-                        {run.available ? <Badge tone="green">{formatDuration(run.duration_s)}</Badge> : <Badge tone="red">missing</Badge>}
+                        {run.available ? <Badge tone="live">{formatDuration(run.duration_s)}</Badge> : <Badge tone="danger">missing</Badge>}
                       </div>
                     </button>
                   </li>

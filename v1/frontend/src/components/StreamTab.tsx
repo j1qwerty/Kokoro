@@ -99,8 +99,8 @@ export default function StreamTab({ text, voice, speed, device, onGenerated, toa
           <div className="space-y-3">
             <AudioPlayer src={result.audio_url} downloadUrl={result.download_url} />
             <div className="flex flex-wrap items-center gap-1.5">
-              <Badge tone="flame">{result.voice}</Badge>
-              <Badge tone="green">{formatDuration(result.duration_s)}</Badge>
+              <Badge tone="gold">{result.voice}</Badge>
+              <Badge tone="live">{formatDuration(result.duration_s)}</Badge>
               <Badge>{chunks} chunks</Badge>
               <a
                 href={result.download_url}

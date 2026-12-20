@@ -21,25 +21,24 @@ A fast, local text-to-speech studio for [Kokoro-82M](https://huggingface.co/hexg
 
 ## Quick start
 
-### Windows — API-only backend
+### Run the v1 app
+
+From `v1/frontend`, install dependencies once, then use one command to start both the backend and web app:
 
 ```powershell
-..\launch-v1-backend.bat
-```
-
-This uses the existing repository-root `..\.venv`, model files at the repository root, and writes v1 audio/history into `..\outputs\v1`. It does not create or move a venv, download another copy of the model, or build/open the React UI. The API is available at **http://127.0.0.1:8000**.
-
-### React frontend
-
-From the repository root, start the backend with `launch-v1-backend.bat`, then run:
-
-```powershell
-cd v1\frontend
 pnpm install
 pnpm dev
 ```
 
-Vite serves **http://127.0.0.1:5173** and proxies API calls to port 8000. To serve a production build from the backend, run `pnpm build`; files remain in `v1/frontend/dist`.
+`pnpm dev` starts FastAPI at **http://127.0.0.1:8000** and Vite at **http://127.0.0.1:5173**. Both use the existing root `.venv` and model; audio/history go to `outputs/v1/`.
+
+For a production preview, `pnpm start` builds the React app, then starts the same API alongside Vite Preview at **http://127.0.0.1:4173**:
+
+```powershell
+pnpm start
+```
+
+`pnpm build` is available separately. The frontend proxies API calls to port 8000 in both dev and preview modes.
 
 ## Manual setup
 
@@ -47,10 +46,7 @@ Vite serves **http://127.0.0.1:5173** and proxies API calls to port 8000. To ser
 <summary>Step-by-step (click to expand)</summary>
 
 ```bash
-# Install v1 backend dependencies into the existing root environment.
-..\.venv\Scripts\python.exe -m pip install -r v1\requirements.txt
-
-# Install and run the React dev server after starting the backend.
+# From the repository root:
 cd v1\frontend
 pnpm install
 pnpm dev
