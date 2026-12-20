@@ -1,6 +1,6 @@
 # Kokoro TTS — Local UI
 
-A local Gradio interface for Kokoro-82M v1.0 with Generate and Stream modes, language and voice selection, speed control, tokenization, pronunciation tips, and sample text buttons.
+A local Gradio interface for Kokoro-82M v1.0 with Generate and Stream modes, language and voice selection, speed control, tokenization, pronunciation tips, eight emotional sample prompts, and persistent generation history.
 
 ## Source repositories
 
@@ -29,6 +29,10 @@ python -m venv .venv
 The same CUDA-enabled PyTorch build also runs on CPU. For a CPU-only install, use `torch==2.7.1+cpu --index-url https://download.pytorch.org/whl/cpu` instead. In the UI, choose CPU or NVIDIA GPU (CUDA). Open http://127.0.0.1:7860.
 
 This PC's dedicated GPU is an NVIDIA GTX 1650 with 4 GB VRAM. CUDA 11.8 works with its existing driver; no driver update is required. Intel Iris Xe was tested using DirectML, but Kokoro synthesis fails at `aten::_thnn_fused_lstm_cell` in the DirectML runtime. The UI does not offer it as a working choice. CPU remains the fallback.
+
+## Samples and history
+
+The eight emotional examples are available as one-click buttons in the Generate tab. History is stored in `outputs/kokoro-history.sqlite3`, alongside generated WAV files. Runs with identical prompt text are grouped; each run records its date and time, voice, speed, hardware choice, and file path. The History tab supports text/voice search, loading a past prompt and its settings into the editor, and deleting a history record with or without its audio file. Missing audio files are marked when the history is refreshed or a run is selected. Before a matching text/voice/speed/device run, Generate shows the existing audio and asks whether to reuse it or generate another copy.
 
 ## Licenses
 
